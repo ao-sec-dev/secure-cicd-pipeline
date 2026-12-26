@@ -33,7 +33,7 @@
   <text x="320" y="276" class="s">kubeconform + kube-linter on good</text>
   <rect class="gate" x="300" y="304" width="320" height="64"/>
   <text x="320" y="331" class="h" style="font-size:18px">policy</text>
-  <text x="320" y="354" class="s">conftest verify, good passes, bad is rejected</text>
+  <text x="320" y="354" class="s">policy tests, good and bad examples</text>
 
   <path class="arrow" d="M240 220 H300"/>
   <path class="arrow" d="M620 220 H680"/>
