@@ -137,7 +137,7 @@ jobs:
       - name: Build image
         run: docker build -t "${IMAGE_REPOSITORY}/${IMAGE_NAME}:${{ github.sha }}" examples/app/good
       - name: Scan image for critical vulnerabilities (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           image-ref: ${{ env.IMAGE_REPOSITORY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
           severity: CRITICAL
