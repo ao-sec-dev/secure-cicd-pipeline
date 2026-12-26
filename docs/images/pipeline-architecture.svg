@@ -30,7 +30,7 @@
   <text x="320" y="198" class="s">YAML syntax, relative links</text>
   <rect class="gate" x="300" y="226" width="320" height="64"/>
   <text x="320" y="253" class="h" style="font-size:18px">manifests</text>
-  <text x="320" y="276" class="s">kube-linter on examples/app/good</text>
+  <text x="320" y="276" class="s">kubeconform + kube-linter on good</text>
   <rect class="gate" x="300" y="304" width="320" height="64"/>
   <text x="320" y="331" class="h" style="font-size:18px">policy</text>
   <text x="320" y="354" class="s">conftest verify, good passes, bad is rejected</text>

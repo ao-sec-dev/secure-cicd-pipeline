@@ -17,7 +17,7 @@ The workflow has not run on GitHub yet. Criteria marked Verified were checked by
 | CP-03 | An insecure Kubernetes manifest is rejected | `scripts/check-gate.sh` runs the `kubernetes` policies on `examples/app/bad/manifests` and fails if they are accepted | Verified |
 | CP-04 | An insecure Dockerfile is rejected | `scripts/check-gate.sh` runs the `dockerfile` policies on `examples/app/bad/Dockerfile` | Verified |
 | CP-05 | Insecure Terraform is rejected | `scripts/check-gate.sh` runs the `terraform` policies on `examples/iac/bad/main.tf` | Verified |
-| CP-06 | The compliant examples pass the policies and the linter | `policy` job on `good/`; `manifests` job runs kube-linter on `examples/app/good/manifests` | Verified |
+| CP-06 | The compliant examples pass the policies and the linter | `policy` job on `good/`; `manifests` job runs kubeconform (`-strict`, Kubernetes schemas) and kube-linter on `examples/app/good/manifests` | Verified |
 | CP-07 | The image has no fixable CRITICAL vulnerability | `image` job: Trivy with `severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1` | Verified |
 | CP-08 | Each build produces an SBOM | `image` job: Syft writes `sbom.spdx.json`, uploaded as the `sbom` artifact | Reviewed |
 | CP-09 | An image is not built unless all gates pass | `image` declares `needs: [secrets, docs, manifests, policy]` | Reviewed |

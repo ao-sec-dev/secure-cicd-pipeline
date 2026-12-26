@@ -19,9 +19,9 @@ This repository shows one pipeline that blocks these cases, with the evidence th
 
 ![Pipeline architecture of secure-cicd-pipeline](docs/images/pipeline-architecture.svg)
 
-English alt text: A commit triggers four parallel gates: a gitleaks secret scan, YAML and link checks, kube-linter on the good manifests, and the policy job that runs the policy unit tests, checks that the good examples pass and checks that the bad examples are rejected. When all four pass, the image job builds the example image, scans it with Trivy and writes an SPDX SBOM. An optional publish job, enabled by a repository variable, pushes the image to ghcr.io and signs it with cosign.
+English alt text: A commit triggers four parallel gates: a gitleaks secret scan, YAML and link checks, kubeconform and kube-linter on the good manifests, and the policy job that runs the policy unit tests, checks that the good examples pass and checks that the bad examples are rejected. When all four pass, the image job builds the example image, scans it with Trivy and writes an SPDX SBOM. An optional publish job, enabled by a repository variable, pushes the image to ghcr.io and signs it with cosign.
 
-Texto alternativo (español): Un commit dispara cuatro compuertas en paralelo: escaneo de secretos con gitleaks, validación de YAML y enlaces, kube-linter sobre los manifiestos correctos, y el job de políticas, que ejecuta las pruebas unitarias, comprueba que los ejemplos correctos pasan y que los incorrectos son rechazados. Cuando las cuatro pasan, el job de imagen construye la imagen de ejemplo, la escanea con Trivy y genera un SBOM SPDX. Un job de publicación opcional, activado con una variable del repositorio, sube la imagen a ghcr.io y la firma con cosign.
+Texto alternativo (español): Un commit dispara cuatro compuertas en paralelo: escaneo de secretos con gitleaks, validación de YAML y enlaces, kubeconform y kube-linter sobre los manifiestos correctos, y el job de políticas, que ejecuta las pruebas unitarias, comprueba que los ejemplos correctos pasan y que los incorrectos son rechazados. Cuando las cuatro pasan, el job de imagen construye la imagen de ejemplo, la escanea con Trivy y genera un SBOM SPDX. Un job de publicación opcional, activado con una variable del repositorio, sube la imagen a ghcr.io y la firma con cosign.
 
 Components, job order, policies and trust boundaries: [docs/architecture.md](docs/architecture.md).
 
@@ -45,7 +45,7 @@ Twelve criteria (`CP-01` to `CP-12`), each with a verification method and a stat
 
 ## How to run it
 
-Prerequisites: [Conftest](https://www.conftest.dev/), [kube-linter](https://github.com/stackrox/kube-linter), and optionally Docker and [Trivy](https://trivy.dev/) for the image. On macOS: `brew install conftest kube-linter trivy`.
+Prerequisites: [Conftest](https://www.conftest.dev/), [kubeconform](https://github.com/yannh/kubeconform), [kube-linter](https://github.com/stackrox/kube-linter), and optionally Docker and [Trivy](https://trivy.dev/) for the image. On macOS: `brew install conftest kube-linter kubeconform trivy`.
 
 ```bash
 # Unit tests for the policies

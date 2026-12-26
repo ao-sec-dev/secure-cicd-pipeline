@@ -39,6 +39,7 @@ Kubernetes admission-time enforcement is out of scope here. It lives in `k8s-pol
 
 ## Limits
 
+- The manifests are validated against the Kubernetes schemas but never applied to a cluster. `team-a` is not created by the example, and the pod has not been started under its security context.
 - The example workload is a static HTTP server, chosen to keep the image small. It shows the gate, not an application.
 - Trivy is configured to fail only on fixable CRITICAL findings. Lower severities appear in no report.
 - The `publish` job rebuilds the image, so its digest can differ from the scanned one. See [decision 0003](decisions/0003-publish-images-only-when-a-registry-is-enabled.md).

@@ -1,6 +1,6 @@
 # Evidence
 
-Local runs of the same commands the pipeline uses. The workflow had not run on GitHub when this was recorded. Tool versions: Conftest 0.71.1, kube-linter 0.8.3, Trivy 0.77.0, gitleaks 8.30.1.
+Local runs of the same commands the pipeline uses. The workflow had not run on GitHub when this was recorded. Tool versions: Conftest 0.71.1, kube-linter 0.8.3, kubeconform 0.8.0, Trivy 0.77.0, gitleaks 8.30.1.
 
 ## Policy unit tests (CP-02)
 
@@ -21,6 +21,8 @@ $ conftest test --no-color examples/iac/good/main.tf --parser hcl2 --policy poli
 $ kube-linter lint --do-not-auto-add-defaults --include <checks> examples/app/good/manifests
 KubeLinter 0.8.3
 No lint errors found!
+$ kubeconform -strict -summary examples/app/good/manifests
+Summary: 3 resources found in 1 file - Valid: 3, Invalid: 0, Errors: 0, Skipped: 0
 ```
 
 ## Insecure examples are rejected (CP-03, CP-04, CP-05, CP-10)
