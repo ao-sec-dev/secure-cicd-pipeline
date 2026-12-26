@@ -1,0 +1,23 @@
+# Intentionally insecure. The pipeline must reject this file.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-app
+  namespace: team-a
+  labels:
+    app: demo-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: demo-app
+  template:
+    metadata:
+      labels:
+        app: demo-app
+    spec:
+      containers:
+        - name: app
+          image: docker.io/library/nginx:latest
+          securityContext:
+            privileged: true

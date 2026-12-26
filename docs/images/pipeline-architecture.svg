@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="460" viewBox="0 0 1280 460" role="img" aria-labelledby="t d">
+  <title id="t">secure-cicd-pipeline architecture</title>
+  <desc id="d">A commit triggers four parallel gates: secret scan, YAML and link checks, manifest lint, and policy tests with a good and bad example check. When all pass, the image job builds, scans with Trivy and writes an SBOM. An optional publish job pushes and signs the image.</desc>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1b2733; }
+    .box { fill: #f4f7fa; stroke: #3b5b78; stroke-width: 2; rx: 8; }
+    .gate { fill: #e8f1f8; stroke: #3b5b78; stroke-width: 2; rx: 8; }
+    .opt { fill: #fff; stroke: #3b5b78; stroke-width: 2; stroke-dasharray: 8 6; rx: 8; }
+    .h { font-size: 22px; font-weight: 700; }
+    .s { font-size: 16px; }
+    .l { font-size: 15px; fill: #3b5b78; }
+    .arrow { stroke: #3b5b78; stroke-width: 2.5; fill: none; marker-end: url(#a); }
+  </style>
+  <defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b5b78"/></marker></defs>
+
+  <text x="40" y="40" class="h">Pull request or push to main</text>
+  <rect class="box" x="40" y="70" width="200" height="300"/>
+  <text x="60" y="110" class="h">Commit</text>
+  <text x="60" y="145" class="s">Dockerfile</text>
+  <text x="60" y="172" class="s">Kubernetes YAML</text>
+  <text x="60" y="199" class="s">Terraform</text>
+  <text x="60" y="226" class="s">Rego policies</text>
+
+  <text x="300" y="60" class="l">Gates, run in parallel</text>
+  <rect class="gate" x="300" y="70" width="320" height="64"/>
+  <text x="320" y="97" class="h" style="font-size:18px">secrets</text>
+  <text x="320" y="120" class="s">gitleaks over the full history</text>
+  <rect class="gate" x="300" y="148" width="320" height="64"/>
+  <text x="320" y="175" class="h" style="font-size:18px">docs</text>
+  <text x="320" y="198" class="s">YAML syntax, relative links</text>
+  <rect class="gate" x="300" y="226" width="320" height="64"/>
+  <text x="320" y="253" class="h" style="font-size:18px">manifests</text>
+  <text x="320" y="276" class="s">kube-linter on examples/app/good</text>
+  <rect class="gate" x="300" y="304" width="320" height="64"/>
+  <text x="320" y="331" class="h" style="font-size:18px">policy</text>
+  <text x="320" y="354" class="s">conftest verify, good passes, bad is rejected</text>
+
+  <path class="arrow" d="M240 220 H300"/>
+  <path class="arrow" d="M620 220 H680"/>
+
+  <text x="680" y="60" class="l">Needs all four gates</text>
+  <rect class="box" x="680" y="70" width="280" height="300"/>
+  <text x="700" y="110" class="h">image</text>
+  <text x="700" y="145" class="s">1. docker build</text>
+  <text x="700" y="172" class="s">2. Trivy: fail on CRITICAL</text>
+  <text x="700" y="199" class="s">   (fixable only)</text>
+  <text x="700" y="226" class="s">3. Syft: SPDX SBOM</text>
+  <text x="700" y="253" class="s">4. upload SBOM artifact</text>
+
+  <path class="arrow" d="M960 220 H1020"/>
+
+  <text x="1020" y="60" class="l">Only if PUBLISH_IMAGE=true</text>
+  <rect class="opt" x="1020" y="70" width="220" height="300"/>
+  <text x="1040" y="110" class="h">publish</text>
+  <text x="1040" y="145" class="s">push to ghcr.io</text>
+  <text x="1040" y="172" class="s">cosign keyless sign</text>
+  <text x="1040" y="199" class="s">by digest</text>
+  <text x="1040" y="240" class="s">main branch only</text>
+
+  <text x="40" y="420" class="l">A failing gate stops the run. The image job does not start, and nothing is published.</text>
+</svg>

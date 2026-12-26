@@ -1,0 +1,177 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_VERSION: "8.30.1"
+  KUBE_LINTER_VERSION: "0.8.3"
+  CONFTEST_VERSION: "0.71.1"
+  IMAGE_NAME: secure-cicd-example-app
+  # Kept in sync with approved_registries in policies/kubernetes/image_policy.rego.
+  IMAGE_REPOSITORY: ghcr.io/ao-sec-dev
+
+jobs:
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+      - name: Scan the repository history
+        run: gitleaks git --redact --verbose .
+
+  docs:
+    name: Validate YAML and Markdown links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyYAML
+        run: pip install --no-cache-dir pyyaml
+      - name: Validate YAML files
+        run: |
+          python3 - <<'EOF'
+          import pathlib, sys, yaml
+
+          errors = 0
+          for path in sorted(pathlib.Path(".").rglob("*.y*ml")):
+              if ".git" in path.parts:
+                  continue
+              try:
+                  with path.open("r", encoding="utf-8") as fh:
+                      list(yaml.safe_load_all(fh))
+              except yaml.YAMLError as exc:
+                  print(f"YAML error in {path}: {exc}", file=sys.stderr)
+                  errors += 1
+          if errors:
+              sys.exit(1)
+          print("All YAML files are valid.")
+          EOF
+      - name: Check relative Markdown links
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re, sys
+
+          link_re = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+          errors = 0
+          for md in sorted(pathlib.Path(".").rglob("*.md")):
+              if ".git" in md.parts:
+                  continue
+              for match in link_re.finditer(md.read_text(encoding="utf-8")):
+                  target = match.group(1).strip()
+                  if not target or target.startswith(("http://", "https://", "mailto:", "#")):
+                      continue
+                  target_path = target.split("#", 1)[0]
+                  if target_path and not (md.parent / target_path).resolve().exists():
+                      print(f"Broken link in {md}: {target}", file=sys.stderr)
+                      errors += 1
+          if errors:
+              sys.exit(1)
+          print("All relative Markdown links resolve.")
+          EOF
+
+  manifests:
+    name: Manifest lint (kube-linter)
+    runs-on: ubuntu-latest
+    env:
+      CHECKS: "latest-tag,run-as-non-root,privileged-container,privilege-escalation-container,no-read-only-root-fs,drop-net-raw-capability,host-network,host-pid,host-ipc,unset-cpu-requirements,unset-memory-requirements,default-service-account,non-isolated-pod"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kube-linter
+        run: |
+          curl -sSfL "https://github.com/stackrox/kube-linter/releases/download/v${KUBE_LINTER_VERSION}/kube-linter-linux.tar.gz" \
+            | tar -xz -C /usr/local/bin kube-linter
+          kube-linter version
+      - name: Lint the good manifests (must pass)
+        run: kube-linter lint --do-not-auto-add-defaults --include "${CHECKS}" examples/app/good/manifests
+
+  policy:
+    name: Policy tests and checks (Conftest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Conftest
+        run: |
+          curl -sSfL "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" \
+            | tar -xz -C /usr/local/bin conftest
+          conftest --version
+      - name: Unit tests for the policies
+        run: conftest verify --policy policies
+      - name: Good examples must pass
+        run: |
+          conftest test examples/app/good/manifests --policy policies/kubernetes --namespace kubernetes
+          conftest test examples/app/good/Dockerfile --policy policies/dockerfile --namespace dockerfile
+          conftest test examples/iac/good/main.tf --parser hcl2 --policy policies/terraform --namespace terraform
+      - name: Bad examples must be rejected
+        run: scripts/check-gate.sh
+
+  image:
+    name: Image build, scan and SBOM
+    needs: [secrets, docs, manifests, policy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t "${IMAGE_REPOSITORY}/${IMAGE_NAME}:${{ github.sha }}" examples/app/good
+      - name: Scan image for critical vulnerabilities (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE_REPOSITORY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          severity: CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+      - name: Generate SBOM (Syft)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE_REPOSITORY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.spdx.json
+
+  # Disabled until the repository variable PUBLISH_IMAGE is set to "true".
+  # See docs/publishing.md.
+  publish:
+    name: Publish and sign image
+    needs: [image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PUBLISH_IMAGE == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        id: push
+        run: |
+          ref="${IMAGE_REPOSITORY}/${IMAGE_NAME}"
+          docker build -t "${ref}:${{ github.sha }}" examples/app/good
+          docker push "${ref}:${{ github.sha }}"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "${ref}:${{ github.sha }}")"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign the image (keyless)
+        run: cosign sign --yes "${{ steps.push.outputs.digest }}"
